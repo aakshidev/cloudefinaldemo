@@ -2680,5 +2680,37 @@ if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))addEventLis
   document.addEventListener('cdlang', function () { setTimeout(render, 0); });
 })();
 </script>
+<script>
+/* Test version: alerts without a server. They work only while Cloude is open. */
+(function(){
+var $=function(i){return document.getElementById(i)},timer,sent={};
+function say(t){var m=$('ca-msg');m.textContent=t;m.className='ca-msg'}
+async function allow(){
+  if(!('Notification'in window)||!('serviceWorker'in navigator))throw new Error('Notifications are not available here. On iPhone, add this page to your Home Screen first.');
+  if(await Notification.requestPermission()!=='granted')throw new Error('Notifications are blocked. Allow them in settings.');
+  await navigator.serviceWorker.register('sw.js');return navigator.serviceWorker.ready}
+async function note(title,body){var r=await allow();await r.showNotification(title,{body:body,icon:'icon-192.png'})}
+function where(){return new Promise(function(ok,no){navigator.geolocation.getCurrentPosition(ok,function(){no(new Error('Allow location and try again.'))},{timeout:15000})})}
+async function get(u){var r=await fetch(u);if(!r.ok)throw new Error('Weather service did not answer. Try again.');return r.json()}
+async function check(){
+  try{
+    var p=await where(),q='latitude='+p.coords.latitude+'&longitude='+p.coords.longitude;
+    var w=await get('https://api.open-meteo.com/v1/forecast?'+q+'&current=apparent_temperature,wind_gusts_10m,visibility&hourly=precipitation_probability&forecast_hours=3&timezone=auto');
+    var a=await get('https://air-quality-api.open-meteo.com/v1/air-quality?'+q+'&current=us_aqi').catch(function(){return{current:{}}});
+    var c=w.current,rain=Math.max.apply(null,w.hourly.precipitation_probability),aqi=a.current.us_aqi,found=[];
+    if(rain>=60)found.push(['rain','Rain likely soon ('+rain+'% chance). Carry an umbrella.']);
+    if(c.apparent_temperature>=40)found.push(['heat','Very hot. Stay indoors if you can and drink water.']);
+    if(c.apparent_temperature<=5)found.push(['cold','Very cold. Wear warm layers.']);
+    if(c.wind_gusts_10m>=40)found.push(['wind','Strong wind gusts. Take care outside.']);
+    if(c.visibility<1000)found.push(['fog','Low visibility. Travel slowly.']);
+    if(aqi>=150)found.push(['air','Air is unhealthy (AQI '+aqi+'). Limit time outdoors.']);
+    for(var f of found){if(!sent[f[0]]||Date.now()-sent[f[0]]>216e5){await note('Cloude alert',f[1]);sent[f[0]]=Date.now()}}
+    say((found.length?found.map(function(f){return f[1]}).join(' '):'No weather risks right now.')+' Last checked '+new Date().toLocaleTimeString()+'. Keep Cloude open to get alerts.')
+  }catch(e){say(e.message)}}
+
+async function start(){try{await note('Cloude test alert','Alerts are working.');$('ca-status').textContent='Alerts are on while Cloude is open.';say('Checking the weather...');await check();clearInterval(timer);timer=setInterval(check,9e5)}catch(e){say(e.message)}}
+$('ca-enable').onclick=start;$('ca-trial').onclick=start;
+})();
+</script>
 </body>
 </html>
