@@ -1,6 +1,6 @@
 // Cloude service worker (for the Cloude web app on its own website).
 // Receives weather alerts, and opens the right page when you tap one.
-const API = 'https://www.cloude.solutions';   // the alerts server
+const API = self.location.origin;   // the alerts server
 const ICON = '/icon-192.png';
 
 self.addEventListener('install', () => self.skipWaiting());

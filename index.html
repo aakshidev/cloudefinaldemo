@@ -1914,7 +1914,7 @@ if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))addEventLis
 /* ===== Cloude weather alerts: turn on alerts, trial alert, My trips, Alert history ===== */
 (function () {
   /* The alerts server. If this page and the server are ever on the same website, set this to ''. */
-  var API = window.CLOUDE_API || 'https://www.cloude.solutions';
+  var API = window.CLOUDE_API || window.location.origin;
   var VAPID_PUBLIC = 'BBHQZVuBss97yigzuEJ2aUFVBBgtNo1Xl7GVwflTY1H13HsunA0IKAEywfG_-kkJGpjQf0mHeYs0jMaoZ0DE9co';
 
   var $ = function (id) { return document.getElementById('ca-' + id); };
@@ -2240,7 +2240,7 @@ if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))addEventLis
     };
   }
 
-  var API = window.CLOUDE_API || 'https://www.cloude.solutions', body = document.getElementById('cd-body');
+  var API = window.CLOUDE_API || window.location.origin, body = document.getElementById('cd-body');
   if (!body) return;
   var ICONS = [[/thunder|storm/i, '⛈️'], [/heavy rain|flood/i, '🌧️'], [/rain|umbrella/i, '🌦️'], [/fog|visib/i, '🌫️'], [/wind|gust/i, '💨'],
     [/heat|hot|water/i, '🔥'], [/cold|freez|jacket/i, '🥶'], [/smoke|air|aqi|pm2/i, '😷'], [/uv|sun/i, '🕶️'], [/via |route|leave/i, '🧭'], [/all set|good/i, '✅'], [/morning|brief/i, '🌤️']];
@@ -2327,7 +2327,7 @@ if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))addEventLis
 <script>
 /* consent gate + delete my data + support link */
 (function () {
-  var API = window.CLOUDE_API || 'https://www.cloude.solutions', g = function (i) { return document.getElementById(i); };
+  var API = window.CLOUDE_API || window.location.origin, g = function (i) { return document.getElementById(i); };
   document.addEventListener('click', function (e) {
     if (e.target && e.target.id === 'ca-enable' && !g('ca-agree').checked) {
       e.stopImmediatePropagation(); e.preventDefault();
@@ -2450,7 +2450,7 @@ if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))addEventLis
 /* Farmer advice card on Home */
 (function () {
   var box = document.getElementById('cd-farm'); if (!box) return;
-  var API = window.CLOUDE_API || 'https://www.cloude.solutions', ICON = { irrigation: '💧', spray: '🧪', extreme: '⚠️' };
+  var API = window.CLOUDE_API || window.location.origin, ICON = { irrigation: '💧', spray: '🧪', extreme: '⚠️' };
   function on() { try { return localStorage.getItem('cd_farmer') === '1'; } catch (e) { return false; } }
   function set(v) { try { localStorage.setItem('cd_farmer', v ? '1' : '0'); } catch (e) {} draw(); }
   function head(card, label, btn, fn) {
@@ -2557,7 +2557,7 @@ if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))addEventLis
   showInstall();
 
   /* ---- Morning voice brief ---- */
-  var API = window.CLOUDE_API || 'https://www.cloude.solutions', box = document.getElementById('cd-voice');
+  var API = window.CLOUDE_API || window.location.origin, box = document.getElementById('cd-voice');
   var CODE = { en: 'en-US', hi: 'hi-IN', es: 'es-ES' };
   function post(endpoint, action) {
     return fetch(API + '/api/me', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: endpoint, action: action }) })
