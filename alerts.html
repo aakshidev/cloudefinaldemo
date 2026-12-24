@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="alerts.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
+<title>Cloude Alerts</title>
+<style>body{font-family:system-ui,sans-serif;background:#050a18;color:#eef;max-width:420px;margin:auto;padding:32px 20px}
+button{width:100%;padding:14px;margin:8px 0;border:0;border-radius:12px;font-size:1rem;background:#4f7cff;color:#fff}
+li{margin:8px 0}#msg{color:#ffd27a}</style></head><body>
+<h1>Cloude Alerts</h1><p>Keep this page open to get weather alerts.</p>
+<button id="on">Turn on alerts</button><button id="test">Send test alert</button>
+<p id="msg"></p><ul id="list"></ul>
+<script>
+var $=function(i){return document.getElementById(i)},timer,sent={};
+function say(t){$('msg').textContent=t}
+async function allow(){
+  if(!('Notification'in window)||!('serviceWorker'in navigator))throw new Error('Notifications are not available here. On iPhone, add this page to your Home Screen first.');
+  if(await Notification.requestPermission()!=='granted')throw new Error('Notifications are blocked. Allow them in settings.');
+  await navigator.serviceWorker.register('sw.js');return navigator.serviceWorker.ready}
+async function note(title,body){var r=await allow();await r.showNotification(title,{body:body,icon:'icon-192.png'})}
+function where(){return new Promise(function(ok,no){navigator.geolocation.getCurrentPosition(ok,function(){no(new Error('Allow location and try again.'))},{timeout:15000})})}
+async function get(u){var r=await fetch(u);if(!r.ok)throw new Error('Weather service did not answer. Try again.');return r.json()}
+async function check(){
+  try{
+    var p=await where(),q='latitude='+p.coords.latitude+'&longitude='+p.coords.longitude;
+    var w=await get('https://api.open-meteo.com/v1/forecast?'+q+'&current=apparent_temperature,wind_gusts_10m,visibility&hourly=precipitation_probability&forecast_hours=3&timezone=auto');
+    var a=await get('https://air-quality-api.open-meteo.com/v1/air-quality?'+q+'&current=us_aqi').catch(function(){return{current:{}}});
+    var c=w.current,rain=Math.max.apply(null,w.hourly.precipitation_probability),aqi=a.current.us_aqi,found=[];
+    if(rain>=60)found.push(['rain','Rain likely soon ('+rain+'% chance). Carry an umbrella.']);
+    if(c.apparent_temperature>=40)found.push(['heat','Very hot. Stay indoors if you can and drink water.']);
+    if(c.apparent_temperature<=5)found.push(['cold','Very cold. Wear warm layers.']);
+    if(c.wind_gusts_10m>=40)found.push(['wind','Strong wind gusts. Take care outside.']);
+    if(c.visibility<1000)found.push(['fog','Low visibility. Travel slowly.']);
+    if(aqi>=150)found.push(['air','Air is unhealthy (AQI '+aqi+'). Limit time outdoors.']);
+    $('list').innerHTML='';
+    for(var f of found){var li=document.createElement('li');li.textContent=f[1];$('list').appendChild(li);
+      if(!sent[f[0]]||Date.now()-sent[f[0]]>216e5){await note('Cloude alert',f[1]);sent[f[0]]=Date.now()}}
+    say((found.length?'Alerts on.':'Alerts on. No weather risks right now.')+' Last checked '+new Date().toLocaleTimeString()+'.')
+  }catch(e){say(e.message)}}
+$('on').onclick=async function(){try{await allow();say('Checking...');await check();clearInterval(timer);timer=setInterval(check,9e5)}catch(e){say(e.message)}};
+$('test').onclick=async function(){try{await note('Cloude test alert','Alerts are working.');say('Test alert sent.')}catch(e){say(e.message)}};
+</script></body></html>
